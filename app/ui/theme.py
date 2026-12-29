@@ -1,22 +1,6 @@
 from __future__ import annotations
 
-import customtkinter as ctk
-
-# (light_hex, dark_hex) tuples used directly by CustomTkinter
-BG_MAIN = ("#F4F5F7", "#181A1F")
-BG_SIDEBAR = ("#FFFFFF", "#1E2028")
-BG_CARD = ("#FFFFFF", "#22252D")
-BG_SUBTLE = ("#EEF0F4", "#2B2F3A")
-BORDER_COLOR = ("#E5E7EB", "#323642")
-
-TEXT_PRIMARY = ("#111827", "#F3F4F6")
-TEXT_MUTED = ("#6B7280", "#9CA3AF")
-
-ACCENT = ("#2563EB", "#3B82F6")
-ACCENT_HOVER = ("#1D4ED8", "#2563EB")
-DANGER = ("#DC2626", "#EF4444")
-DANGER_HOVER = ("#B91C1C", "#DC2626")
-SUCCESS = ("#059669", "#10B981")
+import flet as ft
 
 PRESET_COLORS = (
     "#3B82F6",  # Blue
@@ -30,24 +14,26 @@ PRESET_COLORS = (
 )
 
 
-def is_dark_mode() -> bool:
-    return ctk.get_appearance_mode().lower() == "dark"
-
-
-def chart_palette() -> dict[str, str]:
-    """Return hex colors matching the current appearance mode for Matplotlib."""
-    if is_dark_mode():
-        return {
-            "bg": "#22252D",
-            "text": "#F3F4F6",
-            "muted": "#9CA3AF",
-            "grid": "#323642",
-            "bar": "#3B82F6",
-        }
-    return {
-        "bg": "#FFFFFF",
-        "text": "#111827",
-        "muted": "#6B7280",
-        "grid": "#E5E7EB",
-        "bar": "#2563EB",
+def to_theme_mode(setting: str) -> ft.ThemeMode:
+    mapping = {
+        "dark": ft.ThemeMode.DARK,
+        "light": ft.ThemeMode.LIGHT,
+        "system": ft.ThemeMode.SYSTEM,
     }
+    return mapping.get(setting.lower(), ft.ThemeMode.SYSTEM)
+
+
+def build_light_theme() -> ft.Theme:
+    return ft.Theme(
+        color_scheme_seed="#2563EB",
+        use_material3=True,
+        card_theme=ft.CardTheme(elevation=0),
+    )
+
+
+def build_dark_theme() -> ft.Theme:
+    return ft.Theme(
+        color_scheme_seed="#3B82F6",
+        use_material3=True,
+        card_theme=ft.CardTheme(elevation=0),
+    )

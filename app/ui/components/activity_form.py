@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import date
+from datetime import date, datetime, timedelta
 from tkinter import messagebox
 
 import customtkinter as ctk
@@ -76,13 +76,33 @@ class ActivityFormPanel(ctk.CTkFrame):
         row2 = ctk.CTkFrame(self._manual_tab, fg_color="transparent")
         row2.pack(fill="x")
 
-        self._m_hours = ctk.CTkEntry(row2, width=64, placeholder_text="0")
-        self._m_hours.pack(side="left")
-        ctk.CTkLabel(row2, text="hr", text_color=theme.TEXT_MUTED).pack(side="left", padx=(4, 10))
+        self._manual_mode = ctk.CTkSegmentedButton(
+            row2,
+            values=["Start / End", "Duration"],
+            command=self._toggle_manual_mode,
+            width=160,
+        )
+        self._manual_mode.set("Start / End")
+        self._manual_mode.pack(side="left", padx=(0, 10))
 
-        self._m_mins = ctk.CTkEntry(row2, width=64, placeholder_text="30")
+        # Start / End time inputs (24-hour HH:MM)
+        self._range_frame = ctk.CTkFrame(row2, fg_color="transparent")
+        self._m_start = ctk.CTkEntry(self._range_frame, width=68, placeholder_text="09:00")
+        self._m_start.pack(side="left")
+        ctk.CTkLabel(self._range_frame, text="to", text_color=theme.TEXT_MUTED).pack(side="left", padx=6)
+        self._m_end = ctk.CTkEntry(self._range_frame, width=68, placeholder_text="10:30")
+        self._m_end.pack(side="left")
+
+        # Duration inputs (hours / minutes)
+        self._duration_frame = ctk.CTkFrame(row2, fg_color="transparent")
+        self._m_hours = ctk.CTkEntry(self._duration_frame, width=54, placeholder_text="0")
+        self._m_hours.pack(side="left")
+        ctk.CTkLabel(self._duration_frame, text="hr", text_color=theme.TEXT_MUTED).pack(side="left", padx=(4, 8))
+        self._m_mins = ctk.CTkEntry(self._duration_frame, width=54, placeholder_text="30")
         self._m_mins.pack(side="left")
-        ctk.CTkLabel(row2, text="min", text_color=theme.TEXT_MUTED).pack(side="left", padx=(4, 12))
+        ctk.CTkLabel(self._duration_frame, text="min", text_color=theme.TEXT_MUTED).pack(side="left", padx=(4, 0))
+
+        self._range_frame.pack(side="left", padx=(0, 10))
 
         self._m_note = ctk.CTkEntry(row2, placeholder_text="Optional note...")
         self._m_note.pack(side="left", fill="x", expand=True, padx=(0, 10))
@@ -95,6 +115,14 @@ class ActivityFormPanel(ctk.CTkFrame):
             hover_color=theme.ACCENT_HOVER,
             command=self._log_manual,
         ).pack(side="right")
+
+    def _toggle_manual_mode(self, mode: str) -> None:
+        self._range_frame.pack_forget()
+        self._duration_frame.pack_forget()
+        if mode == "Start / End":
+            self._range_frame.pack(side="left", padx=(0, 10), before=self._m_note)
+        else:
+            self._duration_frame.pack(side="left", padx=(0, 10), before=self._m_note)
 
     def _build_timer_tab(self) -> None:
         row1 = ctk.CTkFrame(self._timer_tab, fg_color="transparent")
@@ -170,15 +198,47 @@ class ActivityFormPanel(ctk.CTkFrame):
 
         AddCategoryDialog(self, self._service, on_created=on_created)
 
-    def _log_manual(self) -> None:
+    def _parse_manual_duration(self) -> tuple[int, str] | None:
+        """Return (duration_seconds, note_suffix) or None if input is invalid."""
+        note = self._m_note.get().strip()
+
+        if self._manual_mode.get() == "Start / End":
+            start_raw = self._m_start.get().strip()
+            end_raw = self._m_end.get().strip()
+            try:
+                start_dt = datetime.strptime(start_raw, "%H:%M")
+                end_dt = datetime.strptime(end_raw, "%H:%M")
+            except ValueError:
+                messagebox.showerror(
+                    "Invalid Time",
+                    "Enter Start and End times in 24-hour HH:MM format (e.g., 09:30 and 11:15).",
+                )
+                return None
+
+            if end_dt <= start_dt:
+                # Handle overnight activities (e.g., 23:00 to 00:30)
+                end_dt += timedelta(days=1)
+
+            total_seconds = int((end_dt - start_dt).total_seconds())
+            range_tag = f"{start_raw}-{end_raw}"
+            final_note = f"{range_tag} | {note}" if note else range_tag
+            return total_seconds, final_note
+
         try:
             hours = int(self._m_hours.get().strip() or 0)
             minutes = int(self._m_mins.get().strip() or 0)
         except ValueError:
             messagebox.showerror("Invalid Duration", "Hours and minutes must be whole numbers.")
-            return
+            return None
 
-        total_seconds = hours * 3600 + minutes * 60
+        return hours * 3600 + minutes * 60, note
+
+    def _log_manual(self) -> None:
+        parsed = self._parse_manual_duration()
+        if parsed is None:
+            return
+        total_seconds, final_note = parsed
+
         cat_id = self._cat_map.get(self._m_cat.get())
         if cat_id is None:
             messagebox.showerror("Category Missing", "Please pick a valid category.")
@@ -190,7 +250,7 @@ class ActivityFormPanel(ctk.CTkFrame):
                 category_id=cat_id,
                 duration_seconds=total_seconds,
                 activity_date=date.today(),
-                note=self._m_note.get(),
+                note=final_note,
                 source="manual",
             )
         except ValidationError as exc:
@@ -198,6 +258,8 @@ class ActivityFormPanel(ctk.CTkFrame):
             return
 
         self._m_title.delete(0, "end")
+        self._m_start.delete(0, "end")
+        self._m_end.delete(0, "end")
         self._m_hours.delete(0, "end")
         self._m_mins.delete(0, "end")
         self._m_note.delete(0, "end")
