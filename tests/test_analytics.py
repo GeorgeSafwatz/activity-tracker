@@ -71,4 +71,4 @@ def test_timer_persistence_and_clear(tmp_path: Path) -> None:
     reloaded.pause()
     assert reloaded.is_running is False
     reloaded.discard()
-    assert not state_file.exists()
+    assert not state_file.exists() 

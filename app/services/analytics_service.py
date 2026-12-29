@@ -110,7 +110,7 @@ class AnalyticsService:
         ]
         breakdowns.sort(key=lambda b: b.total_seconds, reverse=True)
         return breakdowns
-
+ 
     @staticmethod
     def _build_daily_insight(
         target_date: date,

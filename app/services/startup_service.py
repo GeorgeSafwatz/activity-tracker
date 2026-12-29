@@ -84,7 +84,7 @@ class StartupService:
         if not self._settings_file.exists():
             return AppSettings()
         try:
-            raw = json.loads(self._settings_file.read_text(encoding="utf-8"))
+            raw = json.loads(self._settings_file.read_text(encoding="utf-8")) 
             theme = str(raw.get("theme", "system"))
             if theme not in ("system", "dark", "light"):
                 theme = "system"

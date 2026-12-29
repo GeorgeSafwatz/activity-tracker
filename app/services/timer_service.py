@@ -100,7 +100,7 @@ class TimerService:
             "category_id": self._state.category_id,
             "note": self._state.note,
             "started_at": self._state.started_at.isoformat() if self._state.started_at else None,
-            "accumulated_seconds": self._state.accumulated_seconds,
+            "accumulated_seconds": self._state.accumulated_seconds, 
             "is_paused": self._state.is_paused,
         }
         self._state_file.parent.mkdir(parents=True, exist_ok=True)

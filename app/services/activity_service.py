@@ -133,7 +133,7 @@ class ActivityService:
             search=search,
         )
 
-    # --- Export ---
+    # --- Export --- 
 
     def export_to_csv(self, output_path: Path) -> int:
         """Export all activities to a CSV file. Returns number of exported rows."""
